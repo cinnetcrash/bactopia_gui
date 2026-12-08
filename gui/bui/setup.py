@@ -83,6 +83,12 @@ def plan() -> list[dict]:
             fetch = (["curl", "-fL", "--retry", "3", "-o", str(inst), url] if shutil.which("curl")
                      else ["wget", "-O", str(inst), url])
             steps.append({"name": "Download Miniforge (conda)", "cmd": fetch})
+            # the release publishes a .sha256 next to each installer
+            sums = (f"curl -fsSL {shlex.quote(url + '.sha256')}" if shutil.which("curl")
+                    else f"wget -qO- {shlex.quote(url + '.sha256')}")
+            steps.append({"name": "Check the installer's SHA-256", "cmd": ["bash", "-c",
+                          f"want=$({sums} | cut -d' ' -f1); got=$(sha256sum {shlex.quote(str(inst))} | cut -d' ' -f1); "
+                          'echo "expected $want"; echo "got      $got"; [ -n "$want" ] && [ "$want" = "$got" ]']})
             # -b: no questions, does not edit shell start-up files
             steps.append({"name": "Install Miniforge", "cmd": ["bash", str(inst), "-b", "-p", str(MANAGED)]})
             conda = MANAGED / "bin" / "conda"

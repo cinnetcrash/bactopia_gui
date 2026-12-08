@@ -343,7 +343,7 @@ async function pollLive() {
     if (job.failed_steps.includes(n)) st = "failed";
     else if (n < job.current_step || job.status === "done") st = "done";
     else if (n === job.current_step) st = running ? "running" : "failed";
-    if (st === "running" && job.progress?.submitted) extra = `${job.progress.submitted} tasks · ${job.progress.latest}`;
+    if (st === "running" && job.progress?.submitted) extra = `${job.progress.submitted} tasks · ${esc(job.progress.latest)}`;
     if (st === "failed" && s.optional) extra = "failed, skipped";
     return `<li data-s="${st}"><span class="dot"></span><span>${esc(s.name)}</span><span class="extra">${esc(extra)}</span></li>`;
   }).join("");

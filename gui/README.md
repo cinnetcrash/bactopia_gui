@@ -172,6 +172,25 @@ data/               settings and job records (created at run time)
 
 Tests: `python3 -m pytest tests -q`
 
+## Security
+
+The interface has no login. It runs commands, browses folders and deletes databases as the user who
+started it, so it must only be reachable by that user.
+
+- The server listens on `127.0.0.1`. Another address is refused unless `--allow-remote` is given;
+  use that only on a network where you trust every computer.
+- Requests are accepted only from the interface itself: the `Host` header must be a loopback name
+  (stops DNS rebinding), a foreign `Origin` or a cross-site `Sec-Fetch-Site` is refused, and every
+  POST must be `application/json` (a web page on another site cannot send that without permission).
+- Reports are shown in a sandbox with their own origin, so text coming from tool output cannot call
+  the interface. Pages carry a Content-Security-Policy.
+- Commands are built as argument lists, never by pasting text into a shell. "Extra Bactopia
+  parameters" are passed to Bactopia as given: a Nextflow option such as `-c file` runs whatever that
+  file says, the same as on the command line.
+- The Miniforge installer is checked against the SHA-256 published with the release. The Bactopia
+  environment comes from conda-forge and bioconda without a pinned version.
+- Other users of the same computer can reach the port. Do not run it on a shared server.
+
 ## Third-party files
 
 - `static/fonts/`: Bricolage Grotesque, Instrument Sans and JetBrains Mono, each under the SIL Open

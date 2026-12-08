@@ -20,6 +20,58 @@ app = Flask(__name__, static_folder=str(APP_DIR / "static"), static_url_path="/s
 app.json.ensure_ascii = False
 
 
+# ---------------------------------------------------------------- request checks
+# The server has no login: it trusts whoever can reach it. A web page open in the same browser can
+# also reach 127.0.0.1, so every request is checked to come from the interface itself.
+LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
+ALLOW_REMOTE = False        # set by --allow-remote
+
+
+def _host_only(value: str) -> str:
+    value = value.strip().lower()
+    if value.startswith("["):                       # [::1]:8765
+        return value.split("]")[0] + "]"
+    return value.rsplit(":", 1)[0] if ":" in value else value
+
+
+@app.before_request
+def guard():
+    host = request.host.lower()
+    # a foreign name that resolves to 127.0.0.1 (DNS rebinding) does not pass
+    if not ALLOW_REMOTE and _host_only(host) not in LOOPBACK:
+        return jsonify({"error": "Request refused: unexpected Host header"}), 403
+    site = request.headers.get("Sec-Fetch-Site")
+    if request.path.startswith("/api/") and site not in (None, "same-origin", "none"):
+        return jsonify({"error": "Request refused: it does not come from this interface"}), 403
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("Origin")
+        if origin is not None and origin.lower().split("://", 1)[-1] != host:
+            return jsonify({"error": "Request refused: it does not come from this interface"}), 403
+        # a cross-site form or fetch cannot send this content type without a preflight
+        if request.mimetype != "application/json":
+            return jsonify({"error": "Request refused: Content-Type must be application/json"}), 415
+    return None
+
+
+@app.after_request
+def headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    if not request.path.endswith("/report.html"):
+        resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    if request.path.endswith("/report.html"):
+        # the report holds text from tool output: it is shown in a sandbox with its own origin,
+        # so nothing in it can call this server's API
+        resp.headers["Content-Security-Policy"] = ("sandbox allow-scripts allow-popups allow-downloads; "
+                                                   "default-src 'none'; style-src 'unsafe-inline'; "
+                                                   "script-src 'unsafe-inline'; img-src data:; font-src data:")
+    elif resp.mimetype == "text/html":
+        resp.headers["Content-Security-Policy"] = ("default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                                   "img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+                                                   "frame-ancestors 'self'; form-action 'self'")
+    return resp
+
+
 @app.errorhandler(ValueError)
 @app.errorhandler(FileNotFoundError)
 @app.errorhandler(PermissionError)
@@ -231,6 +283,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Bactopia UI")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--allow-remote", action="store_true",
+                    help="accept requests from other computers (no login: use only on a trusted network)")
     args = ap.parse_args()
+    if args.host not in ("127.0.0.1", "localhost", "::1") and not args.allow_remote:
+        ap.error("--host other than 127.0.0.1 makes the interface reachable from other computers, and it has "
+                 "no login. Add --allow-remote if that is what you want.")
+    if args.allow_remote:
+        ALLOW_REMOTE = True
+        print("WARNING: remote access is on. Anyone who can reach this port can run analyses, browse "
+              "folders and delete databases as this user.")
     print(f"Bactopia UI: http://{args.host}:{args.port}")
     app.run(host=args.host, port=args.port, debug=False, threaded=True)

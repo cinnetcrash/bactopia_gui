@@ -202,3 +202,19 @@ def test_accfix(tmp_path):
     assert f.read_text().splitlines()[1] == "SRX1\tont\tSalmonella enterica\t4800000"
     accfix.patch(str(f))                      # nothing given: the looked-up values stay
     assert "ont\tSalmonella enterica\t4800000" in f.read_text()
+
+
+def test_request_guard():
+    import app as a
+    c = a.app.test_client()
+    js = {"Content-Type": "application/json"}
+    ok = c.post("/api/samples/group", data='{"files": []}', headers={**js, "Origin": "http://localhost"})
+    assert ok.status_code == 200
+    # another web site: wrong origin, or a content type that needs no preflight
+    assert c.post("/api/samples/group", data='{"files": []}',
+                  headers={**js, "Origin": "http://evil.example"}).status_code == 403
+    assert c.post("/api/samples/group", data='{"files": []}', headers={"Content-Type": "text/plain"}).status_code == 415
+    assert c.get("/api/system", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    # DNS rebinding: a foreign name pointing at 127.0.0.1
+    assert c.get("/api/browse", headers={"Host": "evil.example:8765"}).status_code == 403
+    assert "default-src 'self'" in c.get("/").headers["Content-Security-Policy"]
