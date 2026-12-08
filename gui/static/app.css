@@ -295,3 +295,11 @@ fieldset > .hint, fieldset > .wide, fieldset > input[type=search], fieldset > .t
 .qclist small { color: var(--ink-2); }
 .qcw { font-weight: 700; font-size: 0.86rem; color: var(--ink-2); }
 .qcw.red { color: #c22f35; } .qcw.amber { color: #a8690f; } .qcw.green { color: #1f7a5c; }
+
+/* first-time setup */
+.setup { border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; margin-bottom: 20px; text-align: left; background: var(--paper); }
+.setup h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.setup-items { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.setup-items li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+.setup-items small { grid-column: 1 / -1; color: #6b7085; overflow-wrap: anywhere; }
+.setup-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

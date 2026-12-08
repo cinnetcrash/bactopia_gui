@@ -164,6 +164,19 @@ def api_qualibact_update():
     return jsonify(qualibact.update())
 
 
+# ---------------------------------------------------------------- setup
+@app.get("/api/setup")
+def api_setup():
+    from bui import setup
+    return jsonify(setup.status())
+
+
+@app.post("/api/setup/install")
+def api_setup_install():
+    from bui import setup
+    return jsonify(setup.install())
+
+
 # ---------------------------------------------------------------- reports
 def _report_files(job: dict) -> dict:
     project = Path(job["meta"].get("project_dir", ""))

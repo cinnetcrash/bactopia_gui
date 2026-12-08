@@ -48,12 +48,10 @@ def bactopia_env() -> Path | None:
     """Return the conda environment prefix that holds Bactopia."""
     override = os.environ.get("BACTOPIA_UI_ENV")
     candidates = [Path(override)] if override else []
-    candidates += [
-        HOME / "miniconda3" / "envs" / "bactopia",
-        HOME / "mambaforge" / "envs" / "bactopia",
-        HOME / "miniforge3" / "envs" / "bactopia",
-        HOME / "anaconda3" / "envs" / "bactopia",
-    ]
+    name = os.environ.get("BACTOPIA_UI_ENV_NAME", "bactopia")
+    candidates += [HOME / d / "envs" / name for d in ("miniconda3", "mambaforge", "miniforge3", "anaconda3")]
+    # conda installed by the interface's own setup (bui/setup.py)
+    candidates.append(HOME / ".local" / "share" / "bactopia-gui" / "miniforge3" / "envs" / name)
     for c in candidates:
         if (c / "bin" / "bactopia").exists():
             return c

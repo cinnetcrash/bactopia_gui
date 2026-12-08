@@ -44,6 +44,16 @@
     <!-- new analysis ------------------------------------------------ -->
     <section id="view-new" class="view centered">
       <h1 class="greet">Which genomes are we looking at today?</h1>
+      <div id="setup-box" class="setup" hidden>
+        <h2>Finish the setup</h2>
+        <p class="hint">An analysis needs the components below. Missing ones are installed here; nothing is installed until you press the button.</p>
+        <ul id="setup-items" class="setup-items"></ul>
+        <div class="setup-actions">
+          <button class="btn primary" id="setup-install" type="button">Install missing components</button>
+          <button class="btn" id="setup-log" type="button" hidden>Show the log</button>
+          <span id="setup-state" class="hint"></span>
+        </div>
+      </div>
       <div class="composer">
         <input id="c-title" class="title" type="text" placeholder="Give the analysis a name" autocomplete="off" spellcheck="false" aria-label="Analysis name">
         <div id="sample-list" class="rack"></div>

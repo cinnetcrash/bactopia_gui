@@ -12,8 +12,16 @@ the Bactopia project. Tested with Bactopia 4.1.0 on Linux with the Docker profil
 ./install.sh
 ```
 
-Installs the Python packages, creates the `bactopia` conda environment if it is missing and
-downloads the QualiBact thresholds. The interface does not start without the thresholds.
+`install.sh` installs the Python packages (`flask`, `jinja2`, `pyyaml`) and then whatever is missing of:
+
+1. **Conda**: when the machine has none, Miniforge is downloaded from conda-forge and installed in
+   `~/.local/share/bactopia-gui/miniforge3` (no shell start-up file is changed).
+2. **Bactopia**: `conda create -n bactopia -c conda-forge -c bioconda bactopia`.
+3. **QualiBact thresholds**: downloaded into `reference/`.
+
+The same three can be installed from the interface: when one is missing, the start page shows a
+"Finish the setup" panel with an install button and a live log, and no analysis can be started until
+they are in place. Docker is only checked, not installed (it needs administrator rights).
 
 ## Start
 
@@ -155,6 +163,7 @@ bui/figures.py      SVG charts for the report
 bui/qualibact.py    traffic-light check against QualiBact thresholds
 reference/          QualiBact thresholds (downloaded by install.sh)
 install.sh          one-time setup
+bui/setup.py        setup steps shared by install.sh and the interface
 templates/report.html
 static/             interface (index.html, app.css, app.js, fonts)
 tests/test_core.py  pytest

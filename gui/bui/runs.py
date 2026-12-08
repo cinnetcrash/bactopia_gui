@@ -206,6 +206,10 @@ def build(payload: dict) -> dict:
 
 
 def start(payload: dict) -> dict:
+    from . import setup
+    missing = [i["name"] for i in setup.status()["items"] if not i["ok"] and not i.get("manual")]
+    if missing:
+        raise ValueError("Setup is not finished (missing: " + ", ".join(missing) + "). Install it from the start page.")
     plan = build(payload)
     if plan["errors"]:
         raise ValueError("\n".join(plan["errors"]))

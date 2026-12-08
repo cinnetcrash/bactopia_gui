@@ -438,11 +438,36 @@ function renderSys() {
     <span class="${SYS.docker_ok ? "" : "bad"}">Docker ${SYS.docker_ok ? "ready" : "not running"}</span> · ${SYS.settings.cpus} cores, ${SYS.settings.mem_gb} GB`;
 }
 
+/* ------------------------------------------------------------ setup */
+let SETUP = null, setupTimer = null;
+async function loadSetup() {
+  clearTimeout(setupTimer);
+  try { SETUP = await api("/api/setup"); } catch (e) { return; }
+  const box = $("#setup-box");
+  box.hidden = SETUP.items.every((i) => i.ok) && !SETUP.job;
+  $("#setup-items").innerHTML = SETUP.items.map((i) => `<li class="${i.ok ? "ok" : "miss"}">
+    <b>${esc(i.name)}</b><span class="pill ${i.ok ? "ok" : "warn"}">${i.ok ? (i.manual ? "Ready" : "Installed") : (i.manual ? "Not ready" : "Missing")}</span>
+    <small>${esc(i.ok ? i.detail : i.action)}</small></li>`).join("");
+  $("#setup-install").hidden = SETUP.ready || !!SETUP.job;
+  $("#setup-log").hidden = !(SETUP.job || SETUP.last_job);
+  $("#setup-state").textContent = SETUP.job ? "Installing. Creating the Bactopia environment can take 10 to 30 minutes."
+    : SETUP.last_status === "failed" && !SETUP.ready ? "The last install failed; the log shows why." : "";
+  if (SETUP.job) setupTimer = setTimeout(loadSetup, 4000);
+  else if (SETUP.ready && SYS && !SYS.versions.bactopia) { SYS = await api("/api/system"); renderSys(); loadTools(); }
+}
+$("#setup-install").addEventListener("click", async (e) => {
+  e.target.disabled = true;
+  try { const job = await api("/api/setup/install", {}); await loadSetup(); openLog(job.id, "Setup"); }
+  catch (err) { toast(err.message, true); }
+  e.target.disabled = false;
+});
+$("#setup-log").addEventListener("click", () => openLog(SETUP.job || SETUP.last_job, "Setup"));
+
 /* ------------------------------------------------------------ start */
 (async function init() {
   try { SYS = await api("/api/system"); } catch (e) { toast("Cannot reach the server: " + e.message, true); return; }
   renderSys(); initOptions();
-  await Promise.all([loadDatabases(), loadRuns()]);
+  await Promise.all([loadDatabases(), loadRuns(), loadSetup()]);
   renderSamples();
   const m = location.hash.match(/^#run=([\w-]+)$/);
   if (m && RUNS.some((r) => r.id === m[1])) show("run", m[1]);
@@ -539,9 +564,10 @@ async function pollLog() {
     const [job, chunk] = await Promise.all([api(`/api/jobs/${LOG.id}`), api(`/api/jobs/${LOG.id}/log?offset=${LOG.offset}`)]);
     appendLog($("#log-body"), chunk.text); LOG.offset = chunk.offset;
     $("#log-state").textContent = STATE_LABEL[job.status] || job.status;
-    $("#log-stop").hidden = !(job.status === "running" && job.kind === "db-install");
+    $("#log-stop").hidden = !(job.status === "running" && (job.kind === "db-install" || job.kind === "setup"));
     if (job.status === "running") LOG.timer = setTimeout(pollLog, 2000);
     else if (job.kind === "db-install") loadDatabases();
+    else if (job.kind === "setup") loadSetup();
   } catch (e) { $("#log-state").textContent = e.message; }
 }
 $("#log-stop").addEventListener("click", async () => { await api(`/api/jobs/${LOG.id}/stop`, {}); toast("Install stopped"); pollLog(); });
