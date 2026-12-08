@@ -5,6 +5,14 @@
 ![Bactopia Logo](data/bactopia-logo.png)
 
 # Bactopia
+
+> **This fork adds a local web interface** in [`gui/`](gui/): pick input files or SRA/ENA
+> accessions, install and delete databases, run Bactopia and Bactopia Tools, and get an HTML and
+> PDF report with QualiBact traffic-light checks and charts. Install with `gui/install.sh`, start
+> with `gui/run.sh`; see [`gui/README.md`](gui/README.md). The interface is not part of the
+> upstream Bactopia project; everything outside `gui/` is unchanged from
+> [bactopia/bactopia](https://github.com/bactopia/bactopia).
+
 Bactopia is a flexible pipeline for complete analysis of bacterial genomes. The goal of Bactopia
 is to process your data with a broad set of tools, so that you can get to the fun part of
 analyses quicker!

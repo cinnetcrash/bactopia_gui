@@ -1,0 +1,9 @@
+# run-time state and local files
+data/
+logs/
+test_runs/
+__pycache__/
+.pytest_cache/
+*.pyc
+bactopia-ui.desktop
+reference/

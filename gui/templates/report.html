@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Bactopia report</title>
+<style>
+{% if fonts %}
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 400 800; src: url(data:font/woff2;base64,{{ fonts["BricolageGrotesque-400-800-latin-ext"] }}) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 400 800; src: url(data:font/woff2;base64,{{ fonts["BricolageGrotesque-400-800-latin"] }}) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Instrument Sans"; font-weight: 400 700; src: url(data:font/woff2;base64,{{ fonts["InstrumentSans-400-700-latin-ext"] }}) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Instrument Sans"; font-weight: 400 700; src: url(data:font/woff2;base64,{{ fonts["InstrumentSans-400-700-latin"] }}) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+{% endif %}
+:root { --ink: #1e1a34; --ink-2: #5a5670; --line: #dcdfea; --glass: #eef1f6; --violet: #4b2e83; --violet-deep: #33205c; --violet-soft: #ece6f7; --safranin: #c8356b; --iodine: #a8690f; --malachite: #1f7a5c; --gold: #b8860b; --silver: #7d8597; --bronze: #a8632b; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: "Instrument Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; background: var(--glass); font-size: 14.5px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+h1, h2, h3 { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; letter-spacing: -0.02em; line-height: 1.12; margin: 0; }
+p { margin: 0 0 10px; max-width: 78ch; }
+a { color: var(--violet); }
+code, pre, .mono { font-family: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.82em; }
+code { background: var(--glass); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.cover { background: var(--violet-deep); color: #fff; position: relative; overflow: hidden; }
+.cover-in { max-width: 1240px; margin: 0 auto; padding: 46px 52px 40px; position: relative; }
+.cover .kind { font-size: 0.92rem; color: #cfc3ea; margin: 0 0 10px; }
+.cover h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 700; max-width: 18ch; overflow-wrap: anywhere; }
+.cover .meta { margin: 18px 0 0; color: #cfc3ea; font-size: 0.92rem; max-width: none; }
+.cover .meta b { color: #fff; font-weight: 600; }
+/* Gram-stain field: cocci and rods, decorative only */
+.field { position: absolute; right: -30px; top: -20px; width: 420px; height: 300px; opacity: 0.9; pointer-events: none; }
+.facts { display: flex; gap: 34px; flex-wrap: wrap; margin: 30px 0 0; }
+.facts div { min-width: 110px; }
+.facts b { display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 2rem; line-height: 1; font-weight: 700; }
+.facts span { color: #cfc3ea; font-size: 0.86rem; }
+
+.shell { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 0 34px; padding: 0 52px 70px; }
+nav.toc { position: sticky; top: 0; align-self: start; padding: 30px 0; font-size: 0.9rem; display: flex; flex-direction: column; gap: 2px; }
+nav.toc a { color: var(--ink-2); text-decoration: none; padding: 5px 10px; border-left: 2px solid var(--line); }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--violet); border-left-color: var(--violet); outline: none; }
+main { background: #fff; padding: 34px 40px 44px; margin-top: -18px; border-radius: 14px 14px 0 0; position: relative; min-width: 0; }
+section { margin: 0 0 40px; }
+h2 { font-size: 1.5rem; font-weight: 700; margin: 0 0 12px; padding-top: 6px; }
+h2 .n { color: var(--safranin); font-weight: 600; margin-right: 8px; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.05rem; margin: 22px 0 8px; }
+.note { color: var(--ink-2); font-size: 0.88rem; }
+.none { border-left: 3px solid var(--iodine); background: #fbf6ec; border-radius: 0 8px 8px 0; padding: 11px 14px; color: #5c4a22; max-width: 82ch; }
+.none.neg { border-left-color: var(--malachite); background: #edf6f2; color: #1d4a3b; }
+
+/* sample slides */
+.slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 16px; margin: 4px 0 8px; }
+.slide { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 16px; background: linear-gradient(#fff, #fafbfe); position: relative; break-inside: avoid; }
+.slide::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--silver); }
+.slide.gold::before { background: var(--gold); } .slide.bronze::before { background: var(--bronze); } .slide.exclude::before { background: var(--safranin); }
+.slide-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.slide-head h3 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.rank { font-size: 0.78rem; font-weight: 700; padding: 2px 11px; border-radius: 99px; color: #fff; background: var(--silver); white-space: nowrap; }
+.rank.gold { background: var(--gold); } .rank.bronze { background: var(--bronze); } .rank.exclude { background: var(--safranin); }
+.reason { margin: 6px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 0.84rem; }
+.gauges { margin: 16px 0 4px; display: grid; gap: 26px; }
+.g-top { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 4px; }
+.g-top b { font-variant-numeric: tabular-nums; }
+.g-top small { color: var(--ink-2); font-weight: 400; }
+.track { position: relative; height: 9px; border-radius: 99px; background: var(--glass); }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--silver); min-width: 3px; }
+.fill.gold { background: var(--gold); } .fill.bronze { background: var(--bronze); } .fill.exclude { background: var(--safranin); }
+.tick { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: var(--ink); opacity: 0.55; }
+.tick i { position: absolute; top: 13px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 0.66rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 32px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.88rem; }
+.kv dt { color: var(--ink-2); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.82rem; color: var(--ink-2); margin: 10px 0 0; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+/* traffic light */
+.tl { display: inline-flex; gap: 4px; padding: 4px 6px; border-radius: 99px; background: #1e1a34; vertical-align: middle; }
+.tl i { width: 11px; height: 11px; border-radius: 50%; background: #4a4660; }
+.tl.red i:nth-child(1) { background: #e5484d; } .tl.amber i:nth-child(2) { background: #f5a524; } .tl.green i:nth-child(3) { background: #30a46c; }
+.tl-word { font-weight: 700; font-size: 0.82rem; margin-left: 7px; vertical-align: middle; }
+.tl-word.red { color: #c22f35; } .tl-word.amber { color: #a8690f; } .tl-word.green { color: #1f7a5c; } .tl-word.grey { color: var(--ink-2); }
+.dot-s { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; background: #b9bccb; }
+.dot-s.red { background: #e5484d; } .dot-s.amber { background: #f5a524; } .dot-s.green { background: #30a46c; }
+table.qc td:nth-child(1), table.qc td:nth-child(3), table.qc td:nth-child(4), table.qc th { white-space: nowrap; }
+table.qc td:nth-child(5) { min-width: 15em; }
+table.qc td:nth-child(6) { max-width: 16em; }
+.qc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 22px 0 4px; }
+.qc-head h3 { margin: 0; }
+.slide-lights { display: flex; align-items: center; gap: 10px; }
+
+/* charts */
+.fig { margin: 14px 0 18px; break-inside: avoid; }
+.fig svg { max-width: 100%; height: auto; display: block; }
+.fig figcaption { font-size: 0.8rem; color: var(--ink-2); margin-top: 6px; max-width: 78ch; }
+.fig figcaption b { color: var(--ink); }
+.fig-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 26px; margin: 8px 0 22px; }
+.fig-row .fig { margin: 0; }
+
+/* tables */
+.tw { overflow-x: auto; margin: 8px 0 16px; border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+th, td { padding: 7px 12px 7px 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 0.8rem; border-bottom: 2px solid var(--violet); vertical-align: bottom; cursor: pointer; user-select: none; }
+th:hover { color: var(--violet); }
+th[data-dir="1"]::after { content: " \2191"; } th[data-dir="0"]::after { content: " \2193"; }
+td:first-child { font-weight: 600; }
+table.flip { width: auto; min-width: 46%; } table.flip td:first-child { font-weight: 400; color: var(--ink-2); padding-right: 40px; } table.flip th { cursor: default; }
+tbody tr:hover td { background: #faf8fd; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 18px; }
+.filter { margin: 6px 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; width: 300px; }
+.filter:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+
+/* steps */
+.step { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 12px; margin: 0 0 14px; }
+.step .dot { width: 26px; height: 26px; border-radius: 50%; background: var(--violet-soft); color: var(--violet); font-weight: 700; font-size: 0.82rem; display: grid; place-items: center; margin-top: 1px; }
+.step h3 { margin: 3px 0 6px; }
+pre.cmd { background: #1e1a34; color: #e9e4f7; padding: 10px 14px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 4px; line-height: 1.5; }
+.state { font-size: 0.74rem; font-weight: 700; padding: 1px 9px; border-radius: 99px; background: var(--glass); color: var(--ink-2); margin-left: 6px; vertical-align: 2px; font-family: "Instrument Sans", sans-serif; letter-spacing: 0; }
+.state.ok { background: #e2f3ec; color: var(--malachite); } .state.bad { background: #fbe8ef; color: var(--safranin); }
+
+/* versions */
+.procs { columns: 2 320px; column-gap: 30px; }
+.proc { break-inside: avoid; margin: 0 0 16px; }
+.proc h3 { margin: 0 0 6px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.8rem; letter-spacing: 0; color: var(--violet); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; font-size: 0.8rem; white-space: nowrap; }
+.chip b { font-weight: 600; } .chip span { color: var(--ink-2); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.74rem; margin-left: 4px; }
+
+ul.limits { margin: 0; padding: 0; list-style: none; max-width: 86ch; }
+ul.limits li { padding: 7px 0 7px 16px; border-bottom: 1px solid var(--line); position: relative; }
+ul.limits li::before { content: ""; position: absolute; left: 0; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--iodine); }
+ol.refs { padding-left: 26px; max-width: 92ch; } ol.refs li { margin-bottom: 8px; padding-left: 4px; }
+ol.refs li::marker { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+footer { color: var(--ink-2); font-size: 0.82rem; border-top: 1px solid var(--line); padding-top: 14px; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; padding: 0 16px 40px; } nav.toc { display: none; }
+  .cover-in { padding: 32px 22px 34px; } main { padding: 24px 18px; } .field { display: none; }
+  .slides { grid-template-columns: 1fr; }
+}
+@page { size: A4 landscape; margin: 11mm 12mm; }
+@media print {
+  body { background: #fff; font-size: 10px; }
+  .cover-in { padding: 22px 26px 24px; max-width: none; } .cover h1 { font-size: 30px; } .field { width: 300px; height: 210px; }
+  .shell { display: block; padding: 0; max-width: none; } nav.toc, .filter { display: none; }
+  main { padding: 18px 0 0; margin: 0; border-radius: 0; }
+  section { margin-bottom: 22px; }
+  .tw { overflow: visible; } table { font-size: 8.4px; } td, th { padding: 3px 8px 3px 0; overflow-wrap: anywhere; } th { font-size: 8px; }
+  h2 { break-after: avoid; } h3 { break-after: avoid; } tr, pre, .step, .slide { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  .cover .facts { margin-top: 16px; } .facts b { font-size: 20px; }
+  .slides { display: block; }
+  .slide { break-inside: avoid; margin-bottom: 10px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; padding: 12px 16px; }
+  .slide-head, .reason, .slide > p { grid-column: 1 / -1; }
+  .gauges { margin: 10px 0 14px; gap: 18px; } .kv { margin: 10px 0 0; padding-top: 0; border-top: 0; align-content: start; }
+}
+</style>
+</head>
+<body>
+{% macro table(header, rows, id="") %}
+{% if not id and header | length > 10 and rows | length <= 4 %}
+{# wide table with few rows: one row per column, one column per record #}
+<div class="tw"><table class="flip">
+<thead><tr><th>{{ header[0] }}</th>{% for r in rows %}<th>{{ r[header[0]] | fmt }}</th>{% endfor %}</tr></thead>
+<tbody>{% for h in header[1:] %}<tr><td>{{ h }}</td>{% for r in rows %}<td>{{ r[h] | fmt }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="tw"><table {% if id %}id="{{ id }}"{% endif %}>
+<thead><tr>{% for h in header %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in rows %}<tr>{% for h in header %}<td>{{ r[h] | fmt }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endmacro %}
+<header class="cover"><div class="cover-in">
+  <svg class="field" viewBox="0 0 420 300" aria-hidden="true">
+    <g fill="#7a5bc0"><circle cx="250" cy="62" r="13"/><circle cx="274" cy="74" r="13"/><circle cx="262" cy="96" r="13"/><circle cx="238" cy="86" r="13"/><circle cx="352" cy="170" r="11"/><circle cx="371" cy="182" r="11"/><circle cx="188" cy="180" r="9"/><circle cx="204" cy="190" r="9"/></g>
+    <g fill="none" stroke="#e0638f" stroke-width="13" stroke-linecap="round"><path d="M318 44l44 16"/><path d="M300 132l-30 34"/><path d="M372 104l24 38"/><path d="M228 232l48-8"/><path d="M324 232l32 26"/><path d="M168 96l-18 40"/></g>
+  </svg>
+  <p class="kind">Bactopia analysis report</p>
+  <h1>{{ title }}</h1>
+  <p class="meta">Generated <b>{{ generated }}</b> with Bactopia <b>{{ ui_versions.bactopia or "?" }}</b>{% if ui_versions.nextflow %} and Nextflow <b>{{ ui_versions.nextflow }}</b>{% endif %}</p>
+  <div class="facts">
+    <div><b>{{ n_samples }}</b><span>{{ "sample" if n_samples == 1 else "samples" }} processed</span></div>
+    <div><b>{{ qc.counts.PASS }} / {{ qc.counts.WARN }} / {{ qc.counts.FAIL }}</b><span>pass / warn / fail (QualiBact)</span></div>
+    <div><b>{{ amr.rows | length }}</b><span>AMRFinderPlus records</span></div>
+    <div><b>{{ tool_tables | length }}</b><span>extra tool tables</span></div>
+    <div><b>{{ refs.refs | length }}</b><span>verified references</span></div>
+  </div>
+</div></header>
+{% set nx = namespace(i=0) %}
+{% macro h2(id, text) %}{% set nx.i = nx.i + 1 %}<h2 id="{{ id }}"><span class="n">{{ nx.i }}</span>{{ text }}</h2>{% endmacro %}
+<div class="shell">
+<nav class="toc" aria-label="Sections"><a href="#overview">Overview</a><a href="#qualibact">QualiBact check</a>{% if figs.samples or figs.compare %}<a href="#charts">Charts</a>{% endif %}<a href="#inputs">Inputs</a><a href="#steps">Steps performed</a><a href="#summary">Sample summary</a><a href="#species">Species guess</a><a href="#mlst">MLST</a><a href="#amr">AMR</a>{% if tool_tables %}<a href="#extra">Extra analyses</a>{% endif %}<a href="#versions">Tool versions</a><a href="#limits">Limitations</a><a href="#refs">References</a></nav>
+<main>
+  <section>
+  {{ h2("overview", "Overview") }}
+  {% if cards %}
+  <p class="note">One card per sample. The traffic light is the species-specific QualiBact check (next section); the rank chip and the bars are the default <code>bactopia-summary</code> cutoffs (ticks: bronze, silver, gold), which are the same for every species. The same values are in the tables below.</p>
+  <div class="slides">
+  {% for c in cards %}
+    <article class="slide {{ c.rank }}">
+      {% set q = qc_by_sample.get(c.sample) %}
+      <div class="slide-head"><h3>{{ c.sample }}</h3><span class="slide-lights">{% if q %}<span class="tl {{ q.light }}" role="img" aria-label="QualiBact: {{ q.status }}"><i></i><i></i><i></i></span>{% endif %}{% if c.rank %}<span class="rank {{ c.rank }}">{{ c.rank }}</span>{% endif %}</span></div>
+      {% if c.reason %}<ul class="reason">{% for r in c.reason %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+      {% if c.no_gsize %}<p class="none" style="margin: 12px 0 0; font-size: 0.86rem;">No expected genome size was given, so Bactopia could not compute coverage (it reports 0x). The rank above follows from that, not from the reads.</p>{% endif %}
+      <div class="gauges">
+      {% for g in c.gauges %}
+        <div><div class="g-top"><span>{{ g.label }}{% if g.lower_better %} <small>(fewer is better)</small>{% endif %}</span><b>{{ g.value }}{% if g.unit == "Q" %}{% elif g.unit %} {{ g.unit }}{% endif %}</b></div>
+        <div class="track"><div class="fill {{ g.level }}" style="width: {{ g.pct }}%"></div>{% for t in g.ticks %}<div class="tick" style="left: {{ t.pct }}%"><i>{{ t.v }}</i></div>{% endfor %}</div></div>
+      {% endfor %}
+      </div>
+      <dl class="kv">
+        {% if c.species %}<dt>Closest Mash match</dt><dd>{{ c.species }}{% if c.species_id %} <span class="note">(identity {{ c.species_id | fmt }})</span>{% endif %}</dd>{% endif %}
+        {% if c.mlst %}<dt>MLST</dt><dd>{{ c.mlst }}</dd>{% endif %}
+        {% if q %}<dt>QualiBact check</dt><dd><span class="tl-word {{ q.light }}" style="margin-left: 0">{{ q.status | replace("_", " ") }}</span>{% if q.scheme %} <span class="note">({{ q.species }}, {{ q.scheme }})</span>{% endif %}</dd>{% endif %}
+        <dt>AMRFinderPlus</dt><dd>{% if c.amr is none %}no output file{% elif c.amr == 0 %}no record{% else %}{{ c.amr }} record{{ "" if c.amr == 1 else "s" }}{% endif %}</dd>
+        {% if c.assembly %}<dt>Assembly</dt><dd>{{ c.assembly }} bp{% if c.n50 %}, N50 {{ c.n50 }} bp{% endif %}{% if c.cds %}, {{ c.cds }} CDS{% endif %}</dd>{% endif %}
+      </dl>
+    </article>
+  {% endfor %}
+  </div>
+  <p class="legend"><span><i style="background: var(--gold)"></i>gold</span><span><i style="background: var(--silver)"></i>silver</span><span><i style="background: var(--bronze)"></i>bronze</span><span><i style="background: var(--safranin)"></i>below the bronze cutoff</span></p>
+  {% else %}<p class="none">No sample overview: the summary table was not produced (see Sample summary).</p>{% endif %}
+  </section>
+
+  <section>
+  {{ h2("qualibact", "Assembly check against QualiBact thresholds") }}
+  <p class="note">Each assembly is compared with the species-specific thresholds published by QualiBact (QC.watch){% if qc.meta.downloaded %}, export downloaded {{ qc.meta.downloaded }}{% if qc.meta.generated_at %} (generated {{ qc.meta.generated_at[:10] }}, {{ qc.meta.species_count }} species){% endif %}{% endif %}. Rule, as in SpecCheck: bounds are inclusive; a value outside the FINAL range is FAIL (red), outside the WARN range is WARN (amber), otherwise PASS (green). The sample's light is its worst evaluated metric. Grey means not evaluated. Full table: <code>report/qualibact_qc.tsv</code>.</p>
+  <p class="legend" style="margin: 0 0 6px"><span><i style="background:#30a46c"></i>{{ qc.counts.PASS }} pass</span><span><i style="background:#f5a524"></i>{{ qc.counts.WARN }} warn</span><span><i style="background:#e5484d"></i>{{ qc.counts.FAIL }} fail</span><span><i style="background:#b9bccb"></i>{{ qc.counts.NOT_EVALUATED }} not evaluated</span></p>
+  {% for s in qc.samples %}
+  <div class="qc-head"><h3>{{ s.sample }}</h3><span><span class="tl {{ s.light }}" role="img" aria-label="{{ s.status }}"><i></i><i></i><i></i></span><span class="tl-word {{ s.light }}">{{ s.status | replace("_", " ") }}</span></span></div>
+  <p class="note">{% if s.species %}Species used: <b>{{ s.species }}</b> ({{ s.species_source }}){% if s.scheme %}; scheme <code>{{ s.scheme }}</code>{% endif %}. {% endif %}{{ s.note }}</p>
+  {% if figs.tracks.get(s.sample) %}
+  <figure class="fig">{{ figs.tracks[s.sample] | safe }}
+  <figcaption>Each track is one metric. Shaded zones are the QualiBact FAIL, WARN and PASS ranges for {{ s.species }}; the dot is this assembly's value. Each track has its own scale; numbers under a track are the threshold values.</figcaption></figure>
+  {% endif %}
+  {% if s.metrics %}
+  <div class="tw"><table class="qc"><thead><tr><th>Metric</th><th>Value</th><th>FINAL range</th><th>WARN range</th><th>Result</th><th>Value read from</th></tr></thead><tbody>
+  {% for m in s.metrics %}<tr><td>{{ m.metric }}</td><td>{{ m.value | fmt }}</td><td>{{ m.final }}</td><td>{{ m.warn }}</td><td><span class="dot-s {{ m.light }}"></span>{{ m.status | replace("_", " ") | lower }}{% if m.reason %} <span class="note">({{ m.reason }})</span>{% endif %}</td><td class="mono">{{ m.source }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  {% endfor %}
+  <p class="note">QualiBact describes PASS, WARN and FAIL as a classification under the selected scheme and its thresholds as guidance; it is not tailored to long-read assemblies. Requested citation: {{ qc.citation }} (accessed {{ qc.meta.downloaded or "date unknown" }}); <a href="{{ qc.site }}">{{ qc.site }}</a>. No peer-reviewed publication is listed by the project.</p>
+  </section>
+
+  {% if figs.samples or figs.compare %}
+  <section>
+  {{ h2("charts", "Reads and assembly in charts") }}
+  <p class="note">Drawn from the output files named under each chart; the same numbers are in the Sample summary tables. The SVG files are in <code>report/figures/</code>.</p>
+  {% if figs.compare %}
+  <figure class="fig">{{ figs.compare | safe }}
+  <figcaption><b>Samples side by side.</b> Source: <code>bactopia-summary</code> table. Each panel has its own scale, starting at zero.</figcaption></figure>
+  {% endif %}
+  {% for f in figs.samples %}
+  <h3>{{ f.sample }}</h3>
+  <div class="fig-row">
+  {% if f.lengths %}<figure class="fig">{{ f.lengths | safe }}<figcaption><b>Read length.</b> Number of reads per length bin{% if f.read_files %} ({{ f.read_files }} together){% endif %}. Source: <code>main/qc/supplemental/*-final.json</code>, <code>*-original.json</code>.</figcaption></figure>{% endif %}
+  {% if f.quality %}<figure class="fig">{{ f.quality | safe }}<figcaption><b>Base quality along the read.</b> Mean Phred quality at each position. Source: <code>per_base_quality</code> in the same files.</figcaption></figure>{% endif %}
+  {% if f.nx %}<figure class="fig">{{ f.nx | safe }}<figcaption><b>Assembly contiguity (Nx curve).</b> {{ f.n_contigs }} contigs, largest first; the curve at 50% is the N50. Source: <code>main/assembler/{{ f.sample }}.fna.gz</code>.</figcaption></figure>{% endif %}
+  </div>
+  {% endfor %}
+  </section>
+  {% endif %}
+
+  <section>
+  {{ h2("inputs", "Purpose and inputs") }}
+  <p>This report lists the contents of the output files produced by processing the samples below with Bactopia. Results folder: <code>{{ project }}</code></p>
+  {% if inputs %}
+  <div class="tw"><table><thead><tr><th>Sample</th><th>Read type</th><th>Files</th></tr></thead><tbody>
+  {% for s in inputs %}<tr><td>{{ s.sample }}</td><td>{{ s.runtype }}</td><td class="mono">{% for k in ["r1","r2","se","ont","assembly"] %}{% if s[k] %}{{ s[k] }}<br>{% endif %}{% endfor %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  {% if accessions %}<p>Accessions downloaded from the internet: {% for a in accessions %}<code>{{ a }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if not inputs and not accessions %}<p class="none">No input record from the interface was found for this project; the sample list was taken from the output folder: {{ sample_names | join(", ") }}</p>{% endif %}
+  {% if settings %}
+  <p class="note">Settings: species = {{ settings.species or "not given" }}; genome size = {{ settings.genome_size or "automatic" }}; annotation = {{ settings.annotation }}; CPUs = {{ settings.cpus }}; memory = {{ settings.mem_gb }} GB; profile = {{ settings.profile }}{% if settings.extra %}; extra parameters = <code>{{ settings.extra }}</code>{% endif %}.</p>
+  {% endif %}
+  </section>
+
+  <section>
+  {{ h2("steps", "Steps performed") }}
+  {% if steps %}
+  {% for s in steps %}
+  <div class="step"><div class="dot">{{ s.n }}</div><div>
+    <h3>{{ s.name }} <span class="state {{ 'ok' if s.state == 'completed' else ('bad' if s.state in ['failed', 'not run'] else '') }}">{{ s.state }}</span></h3>
+    <pre class="cmd">{{ s.cmd if s.cmd is string else s.cmd | join(" ") }}</pre>
+  </div></div>
+  {% endfor %}
+  {% else %}<p class="none">No command record found (the analysis may have been started outside the interface).</p>{% endif %}
+  {% if summary_cmd %}<h3>Building the summary table</h3><pre class="cmd">{{ summary_cmd }}</pre>{% endif %}
+  {% if nf_runs %}
+  <p class="note">Nextflow run records (timeline, resource use):
+  {% for r in nf_runs %}<code>{{ r.path }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  </section>
+
+  <section>
+  {{ h2("summary", "Sample summary") }}
+  {% if summary_groups %}
+  <p class="note">Source: <code>bactopia-summary</code> output (<code>report/bactopia-summary/</code>; the full table has {{ summary_all.header | length }} columns). Rank cutoffs, as printed by bactopia-summary: gold = coverage ≥ 100x, quality ≥ Q30, read length ≥ 95 bp, contigs &lt; 100; silver = ≥ 50x, ≥ Q20, ≥ 75 bp, &lt; 200; bronze = ≥ 20x, ≥ Q12, ≥ 49 bp, &lt; 500.</p>
+  {% for g in summary_groups %}
+  <h3>{{ g.name }}</h3>
+  {{ table(g.header, g.rows) }}
+  {% endfor %}
+  {% else %}<p class="none">The summary table was not produced. Looked for: output of <code>{{ summary_cmd or "bactopia-summary" }}</code>. Likely cause: main analysis outputs are missing for the samples (no assembly, annotation, MLST or AMRFinderPlus file).</p>{% endif %}
+  {% if excluded %}
+  <h3>Samples excluded from the summary</h3>
+  {{ table(excluded[0].keys() | list, excluded) }}
+  {% endif %}
+  </section>
+
+  <section>
+  {{ h2("species", "Species guess (minmer match)") }}
+  {% if sketch.rows and sketch.header | length > 1 %}
+  <p class="note">Source: <code>main/sketcher/&lt;sample&gt;-mash-refseq88-k21.txt</code> (row with the highest identity) and <code>&lt;sample&gt;-sourmash-gtdb-rs207-k31.txt</code>. This is a screening result, not a definitive species assignment.</p>
+  {{ table(sketch.header, sketch.rows) }}
+  {% else %}<p class="none">No minmer match result found. Looked for: the Mash and Sourmash files under <code>main/sketcher/</code> for each sample.</p>{% endif %}
+  </section>
+
+  <section>
+  {{ h2("mlst", "MLST") }}
+  {% if mlst.rows %}
+  <p class="note">Source: <code>tools/mlst/&lt;sample&gt;.tsv</code> for each sample. A "-" means no scheme or ST could be assigned.</p>
+  {{ table(mlst.header, mlst.rows) }}
+  {% else %}<p class="none">No MLST result found. Looked for: <code>&lt;sample&gt;/tools/mlst/&lt;sample&gt;.tsv</code>.</p>{% endif %}
+  </section>
+
+  <section>
+  {{ h2("amr", "Antimicrobial resistance and related genes (AMRFinderPlus)") }}
+  {% if amr.rows %}
+  <p class="note">Source: <code>tools/amrfinderplus/&lt;sample&gt;.tsv</code>. Cutoffs are the AMRFinderPlus defaults (Bactopia: <code>--amrfinderplus_ident_min -1</code>, the curated per-gene cutoff; <code>--amrfinderplus_coverage_min 0.5</code>) unless extra parameters were given. Each row carries its own % identity and % coverage.</p>
+  {% if figs.amr %}
+  <figure class="fig">{{ figs.amr | safe }}
+  <figcaption>{% if figs.amr_single %}Each row is one AMRFinderPlus record, grouped by class; the dot is its identity to the reference sequence and the number on the right its coverage of the reference.{% else %}Rows are the reported elements grouped by class, columns are samples; a filled cell means AMRFinderPlus reported the element in that sample.{% endif %}{% if figs.amr_only %} Only the records of type AMR are drawn; all {{ figs.amr_total }} records, virulence and stress included, are in the table below.{% else %} Records without a class are grouped by type (virulence, stress). Details are in the table below.{% endif %}</figcaption></figure>
+  {% endif %}
+  <input class="filter" type="search" placeholder="Search the table" aria-label="Search the AMR table" data-for="t-amr">
+  {{ table(amr.header, amr.rows, "t-amr") }}
+  {% if amr.hidden %}<p class="note">Columns not shown here: {{ amr.hidden | join(", ") }}.</p>{% endif %}
+  {% elif amr.searched %}
+  <p class="none neg">Not found. AMRFinderPlus ran on {{ amr.searched | length }} sample(s) ({{ amr.searched | join(", ") }}) and reported no record. Searched: the AMRFinderPlus database with Bactopia default cutoffs (identity: curated per-gene cutoff; coverage ≥ 0.5). This negative result rests on a single tool.</p>
+  {% else %}<p class="none">No AMRFinderPlus output found. Looked for: <code>&lt;sample&gt;/tools/amrfinderplus/&lt;sample&gt;.tsv</code>.</p>{% endif %}
+  </section>
+
+  {% if tool_tables %}
+  <section>
+  {{ h2("extra", "Extra analyses") }}
+  {% for t in tool_tables %}
+  <h3>{{ t.tool }}</h3>
+  <p class="note">Source: <code>{{ t.file }}</code>, {{ t.total }} row{{ "" if t.total == 1 else "s" }}{% if t.truncated %} (first {{ t.rows | length }} shown){% endif %}</p>
+  {% if t.rows %}{{ table(t.header, t.rows) }}{% else %}<p class="none neg">The table is empty: the tool ran and reported no record.</p>{% endif %}
+  {% if t.hidden %}<p class="note">Columns not shown here ({{ t.hidden | length }}): {{ t.hidden | join(", ") }}.</p>{% endif %}
+  {% endfor %}
+  </section>
+  {% endif %}
+
+  <section>
+  {{ h2("versions", "Tool versions") }}
+  {% if versions_by_process %}
+  <p class="note">Source: the <code>versions.yml</code> files in the output folder, grouped by the process that wrote them. Each process records every tool in its container, so the list includes tools that were available but not used for this read type.</p>
+  <div class="procs">
+  {% for proc, tools in versions_by_process %}
+    <div class="proc"><h3>{{ proc }}</h3><div class="chips">{% for v in tools %}<span class="chip"><b>{{ v.tool }}</b><span>{{ v.version }}</span></span>{% endfor %}</div></div>
+  {% endfor %}
+  </div>
+  {% else %}<p class="none">No version record found. Looked for: <code>versions.yml</code> in the output folder.</p>{% endif %}
+  </section>
+
+  <section>
+  {{ h2("limits", "Limitations and what could not be done") }}
+  <ul class="limits">{% for l in limits %}<li>{{ l }}</li>{% endfor %}</ul>
+  </section>
+
+  <section>
+  {{ h2("refs", "References") }}
+  {% if refs.refs %}
+  <p class="note">References only for tools with a version recorded by a process that ran (see the note under Tool versions). The texts come from Bactopia's <code>data/citations.yml</code>; each DOI was checked against Crossref when this report was built.</p>
+  <ol class="refs">{% for r in refs.refs %}<li><b>{{ r.tool }}.</b> {{ r.html | safe }}</li>{% endfor %}</ol>
+  {% else %}<p class="none">No verified reference could be listed (Crossref unreachable or no version record). References that cannot be verified are not listed.</p>{% endif %}
+  </section>
+
+  <footer>Built automatically by Bactopia UI from the output files. Every value was read from the files named above.</footer>
+</main>
+</div>
+<script>
+// numeric cells right-aligned; click a header to sort; search box filters rows
+document.querySelectorAll("table").forEach(function (t) {
+  if (!t.tHead || !t.tBodies[0]) return;
+  Array.prototype.forEach.call(t.tHead.rows[0].cells, function (th, i) {
+    var cells = Array.prototype.map.call(t.tBodies[0].rows, function (r) { return r.cells[i]; });
+    var vals = cells.map(function (c) { return c.textContent.trim(); }).filter(Boolean);
+    if (i > 0 && vals.length && vals.every(function (v) { return /^-?[\d\s.,]+%?$/.test(v); })) { th.classList.add("num"); cells.forEach(function (c) { c.classList.add("num"); }); }
+  });
+});
+document.querySelectorAll("th").forEach(function (th) {
+  th.addEventListener("click", function () {
+    var tb = th.closest("table").tBodies[0], i = Array.prototype.indexOf.call(th.parentNode.children, th), dir = th.dataset.dir === "1" ? -1 : 1;
+    th.dataset.dir = dir === 1 ? "1" : "0";
+    var num = function (s) { var v = parseFloat(s.replace(/\s/g, "").replace(",", ".")); return isNaN(v) ? null : v; };
+    Array.prototype.slice.call(tb.rows).sort(function (a, b) {
+      var x = a.cells[i].textContent.trim(), y = b.cells[i].textContent.trim(), nx = num(x), ny = num(y);
+      return (nx !== null && ny !== null ? nx - ny : x.localeCompare(y)) * dir;
+    }).forEach(function (r) { tb.appendChild(r); });
+  });
+});
+document.querySelectorAll(".filter").forEach(function (inp) {
+  inp.addEventListener("input", function () {
+    var q = inp.value.toLowerCase();
+    document.querySelectorAll("#" + inp.dataset.for + " tbody tr").forEach(function (r) { r.style.display = r.textContent.toLowerCase().indexOf(q) >= 0 ? "" : "none"; });
+  });
+});
+</script>
+</body>
+</html>

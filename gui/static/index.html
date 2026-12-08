@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bactopia UI</title>
+<link rel="stylesheet" href="/static/fonts.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.6 7.6 0 0 0-2.6 1.5l-2.3-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 0 0 2.6 1.5l.5 2.6h4l.5-2.6a7.6 7.6 0 0 0 2.6-1.5l2.3 1 2-3.4z"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11.5 12.2 19.3a5 5 0 0 1-7-7l8.4-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.4 8.5a1.8 1.8 0 0 1-2.5-2.5l7.7-7.8"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5a3.8 3.8 0 0 1-.5 7.5H7zM12 11v5M9.8 13.8 12 16l2.2-2.2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" class="dish"/><path d="M11 27c4-9 8 3 12-6s7-2 10-7" class="streak"/><circle cx="14" cy="15" r="2.2" class="col a"/><circle cx="30" cy="29" r="2.8" class="col b"/><circle cx="24" cy="33" r="1.6" class="col a"/></svg>
+      <strong>Bactopia</strong>
+    </div>
+    <button class="newrun" id="btn-new"><svg class="ic"><use href="#i-plus"/></svg>New analysis</button>
+    <nav class="history" aria-label="Analyses">
+      <h2>Analyses</h2>
+      <ul id="run-list"></ul>
+      <p id="run-list-empty" class="hint">Analyses you start are listed here by name.</p>
+    </nav>
+    <div class="sidefoot">
+      <button id="btn-settings" class="sidebtn"><svg class="ic"><use href="#i-gear"/></svg>Settings</button>
+      <div id="sys" class="sys"></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- new analysis ------------------------------------------------ -->
+    <section id="view-new" class="view centered">
+      <h1 class="greet">Which genomes are we looking at today?</h1>
+      <div class="composer">
+        <input id="c-title" class="title" type="text" placeholder="Give the analysis a name" autocomplete="off" spellcheck="false" aria-label="Analysis name">
+        <div id="sample-list" class="rack"></div>
+        <p id="sample-empty" class="drophint">Add FASTQ or FASTA files. Matching R1/R2 files become one sample, and Nanopore reads are recognised automatically.</p>
+        <div id="acc-box" hidden>
+          <label for="acc-text">SRA/ENA Experiment or NCBI Assembly accessions (one per line)</label>
+          <textarea id="acc-text" rows="2" placeholder="SRX4563634"></textarea>
+        </div>
+        <div class="cbar">
+          <button class="chip" id="btn-add-files"><svg class="ic"><use href="#i-clip"/></svg>Add files</button>
+          <button class="chip" id="btn-toggle-acc"><svg class="ic"><use href="#i-cloud"/></svg>Accession</button>
+          <button class="chip" id="btn-options"><svg class="ic"><use href="#i-sliders"/></svg><span id="opt-summary">Options</span></button>
+          <span class="grow"></span>
+          <button class="chip quiet" id="btn-clear-samples" hidden>Clear</button>
+          <button class="send" id="btn-start" title="Start analysis" aria-label="Start analysis" disabled><svg class="ic"><use href="#i-up"/></svg></button>
+        </div>
+      </div>
+      <div id="skipped" class="notice warn" hidden></div>
+      <div id="run-errors" class="notice bad" hidden></div>
+      <details id="cmd-preview" class="preview" hidden><summary>Show the commands that will run</summary><ol id="run-steps" class="cmds"></ol></details>
+      <p class="foothint" id="new-foot"></p>
+    </section>
+
+    <!-- one analysis (thread) --------------------------------------- -->
+    <section id="view-run" class="view centered" hidden>
+      <header class="threadhead">
+        <h1 id="run-title"></h1>
+        <button class="iconbtn" id="btn-rename" title="Rename" aria-label="Rename"><svg class="ic"><use href="#i-pen"/></svg></button>
+        <span class="pill" id="live-state"></span>
+        <span class="grow"></span>
+        <button class="btn danger small" id="btn-stop" hidden>Stop</button>
+      </header>
+      <div class="thread">
+        <div class="msg me" id="msg-request"></div>
+        <div class="msg bot">
+          <p id="live-info" class="hint"></p>
+          <ol id="live-steps" class="livesteps"></ol>
+          <details class="logbox" id="logbox"><summary>Log</summary><pre id="live-log"></pre></details>
+        </div>
+        <div class="msg bot" id="msg-result" hidden></div>
+      </div>
+    </section>
+
+    <!-- settings ---------------------------------------------------- -->
+    <section id="view-settings" class="view" hidden>
+      <header class="sethead">
+        <h1>Settings</h1>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="databases" aria-selected="true">Databases</button>
+          <button role="tab" data-tab="machine" aria-selected="false">Computer</button>
+          <button role="tab" data-tab="about" aria-selected="false">About</button>
+        </div>
+      </header>
+
+      <div class="tabpane" id="tab-databases">
+        <p class="lead">Install only the databases you will use. You can delete installed ones, or point to a copy that already exists elsewhere.</p>
+        <div class="panel dbroot">
+          <div>
+            <label>Database folder</label>
+            <div class="pathline"><code id="db-root"></code><button class="btn small" id="btn-db-root">Change</button></div>
+          </div>
+          <div class="disk"><div class="bar"><i id="disk-bar"></i></div><span id="disk-text"></span></div>
+        </div>
+        <div id="db-list" class="dbs"></div>
+      </div>
+
+      <div class="tabpane" id="tab-machine" hidden>
+        <p class="lead">These settings apply to every analysis.</p>
+        <div class="panel form2">
+          <div class="field wide">
+            <label>Results folder</label>
+            <div class="pathline"><code id="m-results"></code><button class="btn small" id="btn-results-root">Change</button></div>
+            <p class="hint">Each analysis is written to a subfolder of this folder, named after the analysis.</p>
+          </div>
+          <div class="field"><label for="m-cpus">CPU cores</label><input id="m-cpus" type="number" min="1"><p class="hint" id="m-cpus-hint"></p></div>
+          <div class="field"><label for="m-mem">Memory (GB)</label><input id="m-mem" type="number" min="2"><p class="hint" id="m-mem-hint"></p></div>
+          <div class="field"><label for="m-profile">How should tools run?</label>
+            <select id="m-profile"><option value="docker">Docker</option><option value="singularity">Singularity</option><option value="apptainer">Apptainer</option><option value="conda">Conda</option></select>
+            <p class="hint">Tool images are downloaded automatically by the first analysis.</p></div>
+        </div>
+      </div>
+
+      <div class="tabpane" id="tab-about" hidden>
+        <div class="panel"><dl id="about" class="about"></dl></div>
+        <div class="panel">
+          <h3>QualiBact thresholds</h3>
+          <p class="hint">The report's traffic light compares each assembly with the species-specific thresholds published by QualiBact (QC.watch). The file is stored on this computer; updating downloads the current release from static.qualibact.org.</p>
+          <p id="qb-info"></p>
+          <button class="btn" id="qb-update" type="button">Update thresholds</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg-options" class="dlg wide">
+  <form method="dialog">
+    <header><h2>Analysis options</h2><button class="x" value="cancel" aria-label="Close">×</button></header>
+    <div class="dlg-body scroll">
+      <fieldset>
+        <legend>Organism</legend>
+        <div class="field"><label for="s-species">Species name (optional)</label><input id="s-species" type="text" placeholder="Staphylococcus aureus" spellcheck="false"><p class="hint">Leave empty if unknown; the species is guessed with Mash/Sourmash.</p></div>
+        <div class="field"><label for="s-gsize">Expected genome size, bp (optional)</label><input id="s-gsize" type="number" min="0" step="1000" placeholder="e.g. 2800000"><p class="hint">Bactopia computes coverage from this. Without it, coverage is reported as 0x and every sample is ranked "exclude".</p></div>
+        <label class="check wide"><input type="checkbox" id="s-merlin"><span><b>Run species-specific typing automatically</b><small>Suitable typing tools are chosen from Mash distances (Bactopia "merlin").</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Annotation</legend>
+        <div class="choices" id="s-annotation">
+          <label class="choice"><input type="radio" name="annot" value="prokka" checked><span><b>Prokka</b><small>No database needed.</small></span></label>
+          <label class="choice"><input type="radio" name="annot" value="bakta-light"><span><b>Bakta (light)</b><small data-db="bakta-light"></small></span></label>
+          <label class="choice"><input type="radio" name="annot" value="bakta-full"><span><b>Bakta (full)</b><small data-db="bakta-full"></small></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Extra analyses</legend>
+        <p class="hint">The main analysis covers quality control, assembly, annotation, MLST and AMRFinderPlus. The tools you pick run one after another once it finishes.</p>
+        <input id="tool-filter" type="search" placeholder="Search tools (e.g. plasmid, kleborate)">
+        <div id="tool-list" class="tools"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Advanced</legend>
+        <div class="field wide"><label for="s-extra">Extra Bactopia parameters (optional)</label><input id="s-extra" type="text" placeholder="--coverage 150" spellcheck="false"></div>
+      </fieldset>
+    </div>
+    <footer><span class="grow"></span><button class="btn primary" value="ok">Done</button></footer>
+  </form>
+</dialog>
+
+<dialog id="dlg-browse" class="dlg wide">
+  <form method="dialog">
+    <header><h2 id="br-title">Choose files</h2><button class="x" value="cancel" aria-label="Close">×</button></header>
+    <div class="br-path"><button type="button" class="btn small" id="br-up">Up</button><button type="button" class="btn small" id="br-home">Home</button><input id="br-input" type="text" spellcheck="false" aria-label="Folder path"><button type="button" class="btn small" id="br-go">Go</button></div>
+    <div class="br-body">
+      <ul id="br-dirs" class="br-dirs"></ul>
+      <div class="br-files">
+        <div class="br-filehead"><label class="check"><input type="checkbox" id="br-all"><span>Select every file in this folder</span></label></div>
+        <ul id="br-files"></ul>
+      </div>
+    </div>
+    <footer><span id="br-count" class="hint"></span><span class="grow"></span><button class="btn" value="cancel">Cancel</button><button type="button" class="btn primary" id="br-ok">Add</button></footer>
+  </form>
+</dialog>
+
+<dialog id="dlg-delete" class="dlg">
+  <form method="dialog">
+    <header><h2>Delete database</h2><button class="x" value="cancel" aria-label="Close">×</button></header>
+    <div class="dlg-body">
+      <p><b id="del-name"></b> will be deleted permanently. This cannot be undone; if you need it again it has to be downloaded again.</p>
+      <p class="pathline"><code id="del-path"></code></p>
+      <p id="del-size" class="hint"></p>
+      <label for="del-confirm">Type the database name to confirm</label>
+      <input id="del-confirm" type="text" autocomplete="off" spellcheck="false">
+      <p id="del-error" class="notice bad" hidden></p>
+    </div>
+    <footer><span class="grow"></span><button class="btn" value="cancel">Cancel</button><button type="button" class="btn danger" id="del-ok" disabled>Delete permanently</button></footer>
+  </form>
+</dialog>
+
+<dialog id="dlg-log" class="dlg wide">
+  <form method="dialog">
+    <header><h2 id="log-title">Log</h2><button class="x" value="cancel" aria-label="Close">×</button></header>
+    <pre id="log-body" class="logpre"></pre>
+    <footer><span id="log-state" class="hint"></span><span class="grow"></span><button type="button" class="btn danger" id="log-stop" hidden>Stop install</button><button class="btn" value="cancel">Close</button></footer>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
