@@ -8,7 +8,6 @@ The Bactopia repository follows a well-organized three-tier architecture that se
 ```
 bactopia/
 ├── .agents/                   # AI context: docs/ (modular documentation) and skills/
-├── .claude/                   # Compatibility symlink: skills -> ../.agents/skills
 ├── .github/                   # Github Actions workflows and issue templates
 ├── .vscode/                   # Visual Studio Code settings and configurations
 ├── bin/                       # Helper scripts and utilities
@@ -28,7 +27,6 @@ bactopia/
 ├── catalog.json               # Auto-generated component catalog
 ├── llms.txt                   # llms.txt-standard AI discovery index
 ├── AGENTS.md                  # AI Context Master Map (agents.md standard)
-├── CLAUDE.md                  # One-line compatibility pointer importing AGENTS.md
 └── README.md                  # Project documentation
 ```
 

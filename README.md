@@ -4,14 +4,31 @@
 
 ![Bactopia Logo](data/bactopia-logo.png)
 
-# Bactopia
+# Bactopia GUI
 
-> **This fork adds a local web interface** in [`gui/`](gui/): pick input files or SRA/ENA
-> accessions, install and delete databases, run Bactopia and Bactopia Tools, and get an HTML and
-> PDF report with QualiBact traffic-light checks and charts. Install with `gui/install.sh`, start
-> with `gui/run.sh`; see [`gui/README.md`](gui/README.md). The interface is not part of the
-> upstream Bactopia project; everything outside `gui/` is unchanged from
-> [bactopia/bactopia](https://github.com/bactopia/bactopia).
+This repository is a fork of [Bactopia](https://github.com/bactopia/bactopia) with a **graphical
+user interface (GUI)** that runs in the browser on your own computer. With it you can pick input
+files or SRA/ENA accessions, install and delete databases, run Bactopia and Bactopia Tools, and get
+an HTML and PDF report with QualiBact traffic-light checks and charts. The GUI is in
+[`gui/`](gui/); it is not part of the upstream Bactopia project, and the Bactopia pipeline files
+are the upstream ones.
+
+## Install the GUI
+
+Needs Linux, Python 3.10 or newer, and Docker for the analyses.
+
+```bash
+git clone https://github.com/cinnetcrash/bactopia_gui.git
+cd bactopia_gui/gui
+./install.sh     # Python packages, conda (if missing), the Bactopia environment, QualiBact thresholds
+./run.sh         # opens http://127.0.0.1:8765
+```
+
+`install.sh` installs only what is missing. Conda, the Bactopia environment and the QualiBact
+thresholds can also be installed from the start page of the GUI ("Finish the setup"). Details:
+[`gui/README.md`](gui/README.md).
+
+# Bactopia
 
 Bactopia is a flexible pipeline for complete analysis of bacterial genomes. The goal of Bactopia
 is to process your data with a broad set of tools, so that you can get to the fun part of
