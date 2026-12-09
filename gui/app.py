@@ -240,7 +240,16 @@ def _report_files(job: dict) -> dict:
         out["qc"] = json.loads((project / "report" / "qualibact_qc.json").read_text())
     except (OSError, ValueError):
         out["qc"] = None
+    from bui import bactry
+    out["bactry"] = _bactry_summary(bactry.status(project))
     return out
+
+
+def _bactry_summary(manifest: dict | None) -> dict | None:
+    if not manifest:
+        return None
+    return {"dir": manifest["dir"], "genomes": manifest["genomes"], "created": manifest["created"],
+            "skipped": manifest["skipped"], "url": load_config().get("bactry_url") or ""}
 
 
 def _run_job(job_id: str) -> dict:
@@ -256,6 +265,16 @@ def api_report_build(job_id):
     job = _run_job(job_id)
     result = report.build_report(Path(job["meta"]["project_dir"]))
     return jsonify(result)
+
+
+@app.post("/api/runs/<job_id>/bactry")
+def api_bactry_build(job_id):
+    """Collect FASTA + GFF3 per genome and a sample table for Bactry (beta)."""
+    from bui import bactry
+    job = _run_job(job_id)
+    if job["status"] == "running":
+        raise ValueError("The analysis is still running")
+    return jsonify(_bactry_summary(bactry.build_bundle(Path(job["meta"]["project_dir"]))))
 
 
 @app.get("/api/runs/<job_id>/report.<ext>")

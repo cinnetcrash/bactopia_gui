@@ -26,7 +26,7 @@
   <aside class="side">
     <div class="brand">
       <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" class="dish"/><path d="M11 27c4-9 8 3 12-6s7-2 10-7" class="streak"/><circle cx="14" cy="15" r="2.2" class="col a"/><circle cx="30" cy="29" r="2.8" class="col b"/><circle cx="24" cy="33" r="1.6" class="col a"/></svg>
-      <strong>Bactopia</strong>
+      <strong>Bactopia</strong><span class="ver" id="ui-version"></span>
     </div>
     <button class="newrun" id="btn-new"><svg class="ic"><use href="#i-plus"/></svg>New analysis</button>
     <nav class="history" aria-label="Analyses">
@@ -133,6 +133,9 @@
           <div class="field"><label for="m-profile">How should tools run?</label>
             <select id="m-profile"><option value="docker">Docker</option><option value="singularity">Singularity</option><option value="apptainer">Apptainer</option><option value="conda">Conda</option></select>
             <p class="hint">Tool images are downloaded automatically by the first analysis.</p></div>
+          <div class="field wide"><label for="m-bactry">Bactry address (optional, beta)</label>
+            <input id="m-bactry" type="url" placeholder="http://127.0.0.1:…" spellcheck="false">
+            <p class="hint">Address of a Bactry instance that can read files on this computer. When it is set, "Explore genomes" shows a link to it next to the prepared files. Nothing is sent to this address by the interface.</p></div>
         </div>
       </div>
 

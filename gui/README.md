@@ -6,6 +6,8 @@ delete databases, start and watch an analysis, and get the results as an HTML an
 This is an independent interface around Bactopia (https://bactopia.github.io); it is not part of
 the Bactopia project. Tested with Bactopia 4.1.0 on Linux with the Docker profile.
 
+Version 0.2.0-beta.
+
 ## Install
 
 ```bash
@@ -148,6 +150,41 @@ Drawn as SVG by `bui/figures.py` at report time, embedded in the report and writ
 
 Rebuild a report: `python3 -m bui.report <project folder>` (from this directory).
 
+## Explore genomes (Bactry, beta)
+
+[Bactry](https://allthebacteria.org/bactry) stores and queries bacterial genomes. It reads one FASTA
+and one GFF3 file per genome (Prokka or Bakta) and an optional sample table with metadata. After an
+analysis has finished, "Explore genomes" collects these from the Bactopia output into
+`<analysis>/bactry/`:
+
+- `genomes/<sample>.fna` and `genomes/<sample>.gff3`: the annotator's own files
+  (`<sample>/main/annotator/<prokka|bakta>/`), decompressed and otherwise unchanged. The annotator's
+  FASTA is used, not the assembler's, because its contig names are the ones in the GFF3.
+- `samples.tsv`: one row per genome (tab-separated). Columns: `sample`, `fasta`, `gff3`, `annotator`,
+  `species`, `mlst_scheme`, `mlst_st`, `mlst_status`, `genome_size`, `replicon_count`, `n50`,
+  `longest_contig`, `gc_percent`, `completeness`, `contamination`, `amr_gene_count`, `amr_genes`,
+  `amr_point_mutation_count`, `amr_point_mutations`, `amr_class_count`, `amr_classes`, `stress_genes`,
+  `vf_gene_count`, `vf_genes`. Lists are separated by `;`.
+- `manifest.json`: the source folder, the samples that were left out and why, the result files that
+  were not found per sample, and for every column the Bactopia file and column it is read from.
+
+Every value is read from a Bactopia output file (MLST: `tools/mlst`, assembly: `main/assembler`,
+CheckM2: `tools/checkm2`, AMR, stress and virulence genes: `tools/amrfinderplus`, species: the name
+given at input). A value whose file is missing is left empty; nothing is estimated. A sample without
+annotation files is left out and listed.
+
+The files stay on this computer; the interface uploads nothing. If a Bactry instance that can read
+local files is available, enter its address under Settings > This computer; the result box then
+shows an "Open Bactry" link.
+
+This part is beta:
+
+- Bactry's import format is not published. The column names follow the metadata fields shown by
+  Bactry's public interface; the folder layout and the table are this interface's own and may change
+  when Bactry reads the Bactopia folder layout directly.
+- Loading the folder into Bactry has not been tested: no installable Bactry was available.
+- The same folder can be written from the command line: `python3 -m bui.bactry <analysis folder>`.
+
 ## Files
 
 ```
@@ -161,6 +198,7 @@ bui/jobs.py         background jobs (log, stop)
 bui/report.py       HTML/PDF report
 bui/figures.py      SVG charts for the report
 bui/qualibact.py    traffic-light check against QualiBact thresholds
+bui/bactry.py       FASTA + GFF3 per genome and a sample table for Bactry (beta)
 reference/          QualiBact thresholds (downloaded by install.sh)
 install.sh          one-time setup
 bui/setup.py        setup steps shared by install.sh and the interface

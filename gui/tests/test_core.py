@@ -218,3 +218,74 @@ def test_request_guard():
     # DNS rebinding: a foreign name pointing at 127.0.0.1
     assert c.get("/api/browse", headers={"Host": "evil.example:8765"}).status_code == 403
     assert "default-src 'self'" in c.get("/").headers["Content-Security-Policy"]
+
+
+def _bactopia_sample(outdir: Path, name: str, annotator: str = "prokka", annotated: bool = True):
+    import gzip
+    s = outdir / name
+    (s / "main" / "gather").mkdir(parents=True)
+    (s / "main" / "gather" / f"{name}-meta.tsv").write_text(
+        "sample\truntype\tspecies\tgenome_size\n" f"{name}\tpaired-end\tStaphylococcus_aureus\t2800000\n")
+    (s / "main" / "assembler").mkdir()
+    (s / "main" / "assembler" / f"{name}.tsv").write_text(
+        "sample\ttotal_contig\ttotal_contig_length\tmax_contig_length\tn50_contig_length\tcontig_percent_c\tcontig_percent_g\n"
+        f"{name}\t12\t2800123\t900000\t450000\t16.40\t16.35\n")
+    if annotated:
+        d = s / "main" / "annotator" / annotator
+        d.mkdir(parents=True)
+        with gzip.open(d / f"{name}.fna.gz", "wt") as fh:
+            fh.write(">contig_1\nACGTACGT\n")
+        with gzip.open(d / f"{name}.{'gff3' if annotator == 'bakta' else 'gff'}.gz", "wt") as fh:
+            fh.write("##gff-version 3\ncontig_1\tProdigal\tCDS\t1\t6\t.\t+\t0\tID=x_1\n")
+    (s / "tools" / "mlst").mkdir(parents=True)
+    (s / "tools" / "mlst" / f"{name}.tsv").write_text(
+        "FILE\tSCHEME\tST\tSTATUS\tSCORE\tALLELES\n" f"{name}\tsaureus\t8\tPERFECT\t100\tarcC(3)\n")
+    (s / "tools" / "amrfinderplus").mkdir()
+    (s / "tools" / "amrfinderplus" / f"{name}.tsv").write_text(
+        "Name\tElement symbol\tType\tSubtype\tClass\n"
+        f"{name}\tmecA\tAMR\tAMR\tBETA-LACTAM\n" f"{name}\tgyrA_S84L\tAMR\tPOINT\tQUINOLONE\n"
+        f"{name}\tblaZ\tAMR\tAMR\tBETA-LACTAM\n" f"{name}\tlukE\tVIRULENCE\tVIRULENCE\tNA\n"
+        f"{name}\tarsB\tSTRESS\tMETAL\tARSENIC\n")
+
+
+def test_bactry_bundle(tmp_path):
+    import csv
+    from bui import bactry
+    project = tmp_path / "run"
+    out = project / "bactopia"
+    _bactopia_sample(out, "s1", "prokka")
+    _bactopia_sample(out, "s2", "bakta")
+    _bactopia_sample(out, "s3", annotated=False)
+    (out / "bactopia-runs").mkdir()
+    m = bactry.build_bundle(project)
+    assert m["samples"] == ["s1", "s2"] and [s["sample"] for s in m["skipped"]] == ["s3"]
+    assert m["results_not_found"] == {"s1": ["checkm2"], "s2": ["checkm2"]}
+    dest = project / "bactry"
+    # sequence and annotation are the annotator's files, decompressed and unchanged
+    assert (dest / "genomes" / "s1.fna").read_text() == ">contig_1\nACGTACGT\n"
+    assert (dest / "genomes" / "s2.gff3").read_text().startswith("##gff-version 3\n")
+    rows = list(csv.DictReader(open(dest / "samples.tsv"), delimiter="\t"))
+    r = rows[0]
+    assert r["fasta"] == "genomes/s1.fna" and r["gff3"] == "genomes/s1.gff3" and rows[1]["annotator"] == "bakta"
+    assert (r["species"], r["mlst_scheme"], r["mlst_st"], r["mlst_status"]) == ("Staphylococcus aureus", "saureus", "8", "PERFECT")
+    assert (r["genome_size"], r["replicon_count"], r["n50"], r["gc_percent"]) == ("2800123", "12", "450000", "32.75")
+    assert (r["amr_genes"], r["amr_gene_count"], r["amr_point_mutations"]) == ("mecA;blaZ", "2", "gyrA_S84L")
+    assert (r["amr_classes"], r["vf_genes"], r["stress_genes"]) == ("BETA-LACTAM;QUINOLONE", "lukE", "arsB")
+    assert r["completeness"] == "" and r["contamination"] == ""        # CheckM2 was not run: left empty
+    # a rebuild replaces the bundle; a folder this interface did not write is refused
+    assert bactry.build_bundle(project)["genomes"] == 2 and bactry.status(project)["genomes"] == 2
+    other = tmp_path / "other"
+    _bactopia_sample(other / "bactopia", "s1")
+    (other / "bactry").mkdir()
+    (other / "bactry" / "mine.txt").write_text("x")
+    with pytest.raises(ValueError):
+        bactry.build_bundle(other)
+    assert (other / "bactry" / "mine.txt").exists()
+
+
+def test_bactry_url_setting(cfg):
+    assert env.clean_url(" http://127.0.0.1:8080/app ") == "http://127.0.0.1:8080/app"
+    assert env.clean_url("") == ""
+    for bad in ("javascript:alert(1)", "file:///etc/passwd", "127.0.0.1:8080", 'http://x/"><script>'):
+        with pytest.raises(ValueError):
+            env.clean_url(bad)

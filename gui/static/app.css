@@ -303,3 +303,10 @@ fieldset > .hint, fieldset > .wide, fieldset > input[type=search], fieldset > .t
 .setup-items li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
 .setup-items small { grid-column: 1 / -1; color: #6b7085; overflow-wrap: anywhere; }
 .setup-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* version and beta marks, Bactry box */
+.brand .ver { margin-left: 8px; font-size: 0.72rem; font-weight: 600; color: var(--ink-2); }
+.beta { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 99px; border: 1px solid currentColor; opacity: 0.75; vertical-align: middle; }
+.bactrybox { margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.bactrybox h4 { margin: 0 0 6px; }
+.bactrybox p { margin: 6px 0; }

@@ -354,7 +354,7 @@ async function pollLive() {
 }
 function renderResult(job) {
   const r = job.reports || {}, id = esc(job.id), box = $("#msg-result");
-  const stamp = `${job.status}:${r.html}:${r.pdf}:${r.qc ? JSON.stringify(r.qc.counts) : ""}`;
+  const stamp = `${job.status}:${r.html}:${r.pdf}:${r.qc ? JSON.stringify(r.qc.counts) : ""}:${r.bactry ? r.bactry.created + r.bactry.url : ""}`;
   if (LIVE.shownReport === stamp) return;
   LIVE.shownReport = stamp; box.hidden = false;
   const head = { done: "Analysis finished", failed: "Analysis stopped with an error", stopped: "Analysis stopped", interrupted: "Analysis was interrupted" }[job.status];
@@ -364,14 +364,28 @@ function renderResult(job) {
   const btns = [];
   if (r.html) btns.push(`<a class="btn primary" href="/api/runs/${id}/report.html" target="_blank" rel="noopener">Open report in a new tab</a>`, `<a class="btn" href="/api/runs/${id}/report.html?download=1">Download HTML</a>`);
   if (r.pdf) btns.push(`<a class="btn" href="/api/runs/${id}/report.pdf?download=1">Download PDF</a>`);
-  btns.push(`<button class="btn" data-report="${id}">${r.html ? "Rebuild report" : "Build report"}</button>`,
+  btns.push(`<button class="btn" data-bactry="${id}" title="Collect FASTA + GFF3 per genome and a sample table for Bactry">Explore genomes <span class="beta">beta</span></button>`,
+    `<button class="btn" data-report="${id}">${r.html ? "Rebuild report" : "Build report"}</button>`,
     `<button class="btn" data-folder="${esc(job.meta.project_dir)}"><svg class="ic"><use href="#i-folder"/></svg> Open folder</button>`);
   const word = { PASS: "pass", WARN: "warn", FAIL: "fail", NOT_EVALUATED: "not evaluated" };
   const lights = r.qc && r.qc.samples.length ? `<div class="qcbox"><p class="hint">Assembly check against QualiBact thresholds</p><ul class="qclist">${r.qc.samples.map((q) =>
     `<li><span class="tl ${esc(q.light)}" role="img" aria-label="${esc(word[q.status] || q.status)}"><i></i><i></i><i></i></span><b>${esc(q.sample)}</b><span class="qcw ${esc(q.light)}">${esc(word[q.status] || q.status)}</span>${q.scheme ? `<small>${esc(q.species)}, ${esc(q.scheme)}</small>` : ""}</li>`).join("")}</ul></div>` : "";
   box.innerHTML = `<h3>${head}</h3>${note ? `<p class="hint">${esc(note)}</p>` : ""}${lights}
     <p class="pathline"><code>${esc(job.meta.project_dir)}</code></p><div class="resbar">${btns.join("")}</div>
+    ${bactryHTML(r.bactry)}
     ${r.html ? `<iframe class="repframe" title="Report preview" src="/api/runs/${id}/report.html?t=${r.html}"></iframe>` : ""}`;
+}
+function bactryHTML(b) {
+  if (!b) return "";
+  const skipped = b.skipped.length ? `<p class="hint">Left out (${b.skipped.length}): ${b.skipped.map((s) => `${esc(s.sample)} (${esc(s.reason)})`).join("; ")}</p>` : "";
+  const open = /^https?:\/\//.test(b.url)
+    ? `<a class="btn primary" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Open Bactry</a>`
+    : `<span class="hint">No Bactry address is set (Settings > This computer).</span>`;
+  return `<div class="bactrybox"><h4>Genomes for Bactry <span class="beta">beta</span></h4>
+    <p>${esc(b.genomes)} genome(s): one FASTA and one GFF3 file each, and <code>samples.tsv</code> with MLST, assembly and AMRFinderPlus values.</p>
+    <p class="pathline"><code>${esc(b.dir)}</code></p>${skipped}
+    <div class="resbar"><button class="btn" data-folder="${esc(b.dir)}"><svg class="ic"><use href="#i-folder"/></svg> Open folder</button>${open}</div>
+    <p class="hint">The files are prepared on this computer and nothing is uploaded. The folder layout may change when Bactry reads Bactopia output directly.</p></div>`;
 }
 $("#btn-stop").addEventListener("click", async () => {
   if (!confirm("Stop the running analysis? Output of the completed steps stays on disk.")) return;
@@ -383,7 +397,13 @@ $("#btn-rename").addEventListener("click", async () => {
   try { await api(`/api/jobs/${LIVE.id}/rename`, { title: t }); await loadRuns(); pollLive(); } catch (e) { toast(e.message, true); }
 });
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-report],[data-folder]"); if (!t) return;
+  const t = e.target.closest("[data-report],[data-folder],[data-bactry]"); if (!t) return;
+  if (t.dataset.bactry) {
+    t.disabled = true; t.textContent = "Collecting genomes…";
+    try { const b = await api(`/api/runs/${t.dataset.bactry}/bactry`, {}); toast(`${b.genomes} genome(s) ready for Bactry`); }
+    catch (err) { toast(err.message, true); }
+    LIVE.shownReport = null; pollLive();
+  }
   if (t.dataset.report) {
     t.disabled = true; t.textContent = "Building report…";
     try { const r = await api(`/api/runs/${t.dataset.report}/report`, {}); toast(r.pdf ? "Report ready (HTML + PDF)" : "HTML report ready; the PDF could not be created", !r.pdf); }
@@ -404,9 +424,9 @@ function renderMachine() {
   $("#m-results").textContent = SYS.results_root;
   $("#m-cpus").value = m.cpus; $("#m-cpus").max = SYS.cpus; $("#m-cpus-hint").textContent = `This computer has ${SYS.cpus} cores.`;
   $("#m-mem").value = m.mem_gb; $("#m-mem").max = SYS.mem_gb; $("#m-mem-hint").textContent = `This computer has ${SYS.mem_gb} GB of memory.`;
-  $("#m-profile").value = m.profile;
+  $("#m-profile").value = m.profile; $("#m-bactry").value = m.bactry_url || "";
   const v = SYS.versions;
-  $("#about").innerHTML = [["Bactopia", v.bactopia || "not found"], ["Nextflow", v.nextflow || "not found"], ["Docker", SYS.docker_ok ? v.docker : "not running"],
+  $("#about").innerHTML = [["Bactopia UI", SYS.ui_version], ["Bactopia", v.bactopia || "not found"], ["Nextflow", v.nextflow || "not found"], ["Docker", SYS.docker_ok ? v.docker : "not running"],
     ["Bactopia environment", SYS.bactopia_env], ["Bactopia source", SYS.bactopia_share], ["Results folder", SYS.results_root], ["Database folder", SYS.db_root]]
     .map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val || "")}</dd>`).join("");
   loadQualibact();
@@ -428,11 +448,13 @@ async function saveMachine(body) {
 $("#m-cpus").addEventListener("change", (e) => saveMachine({ cpus: e.target.value }));
 $("#m-mem").addEventListener("change", (e) => saveMachine({ mem_gb: e.target.value }));
 $("#m-profile").addEventListener("change", (e) => saveMachine({ profile: e.target.value }));
+$("#m-bactry").addEventListener("change", (e) => saveMachine({ bactry_url: e.target.value }));
 $("#btn-results-root").addEventListener("click", async () => {
   const p = await browse("dir", "Choose the results folder", "Use this folder", SYS.results_root);
   if (p) saveMachine({ results_root: p });
 });
 function renderSys() {
+  $("#ui-version").textContent = SYS.ui_version || "";
   const v = SYS.versions;
   $("#sys").innerHTML = `Bactopia ${esc(v.bactopia || "not found")} · Nextflow ${esc(v.nextflow || "?")}<br>
     <span class="${SYS.docker_ok ? "" : "bad"}">Docker ${SYS.docker_ok ? "ready" : "not running"}</span> · ${SYS.settings.cpus} cores, ${SYS.settings.mem_gb} GB`;

@@ -28,6 +28,9 @@ cd bactopia_gui/gui
 thresholds can also be installed from the start page of the GUI ("Finish the setup"). Details:
 [`gui/README.md`](gui/README.md).
 
+GUI version 0.2.0-beta adds "Explore genomes": after a run, FASTA + GFF3 per genome and a sample
+table are collected for [Bactry](https://allthebacteria.org/bactry) (beta).
+
 # Bactopia
 
 Bactopia is a flexible pipeline for complete analysis of bacterial genomes. The goal of Bactopia

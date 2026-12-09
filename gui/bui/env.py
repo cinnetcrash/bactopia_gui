@@ -9,6 +9,8 @@ import subprocess
 from functools import lru_cache
 from pathlib import Path
 
+from . import __version__
+
 APP_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = APP_DIR / "data"
 JOBS_DIR = DATA_DIR / "jobs"
@@ -23,6 +25,7 @@ DEFAULT_CONFIG = {
     "cpus": None,
     "mem_gb": None,
     "profile": "docker",
+    "bactry_url": "",
 }
 
 
@@ -157,8 +160,22 @@ def system_info() -> dict:
             "cpus": cfg.get("cpus") or max(1, (os.cpu_count() or 2) - 2),
             "mem_gb": cfg.get("mem_gb") or max(4, mem_total_gb() - 3),
             "profile": cfg.get("profile") or "docker",
+            "bactry_url": cfg.get("bactry_url") or "",
         },
+        "ui_version": __version__,
     }
+
+
+def clean_url(value) -> str:
+    """An http(s) address typed by the user, or "" to clear it."""
+    from urllib.parse import urlsplit
+    url = str(value or "").strip()
+    if not url:
+        return ""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname or any(c in url for c in " \"'<>\\"):
+        raise ValueError("Enter an address that starts with http:// or https://")
+    return url
 
 
 def update_settings(body: dict) -> dict:
@@ -172,6 +189,8 @@ def update_settings(body: dict) -> dict:
         if body["profile"] not in ("docker", "singularity", "apptainer", "conda"):
             raise ValueError("Invalid execution profile")
         cfg["profile"] = body["profile"]
+    if "bactry_url" in body:
+        cfg["bactry_url"] = clean_url(body["bactry_url"])
     if "results_root" in body:
         p = Path(str(body["results_root"])).expanduser()
         if not p.is_absolute():
